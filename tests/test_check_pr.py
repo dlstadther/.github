@@ -16,6 +16,9 @@ Users need it.
 ## What changed
 Added a check.
 
+## Review focus
+The title pattern.
+
 ## Testing
 Ran the unit tests.
 
@@ -75,7 +78,7 @@ class BodyTest(unittest.TestCase):
     def test_unedited_template_reports_every_section_as_empty(self):
         template = (REPOSITORY_ROOT / ".github" / "PULL_REQUEST_TEMPLATE.md").read_text()
         problems = find_body_problems(template)
-        self.assertEqual(len(problems), 4)
+        self.assertEqual(len(problems), 5)
         for problem in problems:
             self.assertIn("section is empty", problem)
 
@@ -126,7 +129,7 @@ class ScriptTest(unittest.TestCase):
     def test_all_problems_are_reported_in_one_run(self):
         result = self.run_script(title="Add login", body="")
         self.assertEqual(result.returncode, 1)
-        self.assertEqual(result.stdout.count("::error"), 5)
+        self.assertEqual(result.stdout.count("::error"), 6)
         self.assertIn(EXAMPLE_TITLE, result.stdout)
         self.assertIn(TEMPLATE_URL, result.stdout)
 

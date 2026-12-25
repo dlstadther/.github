@@ -11,7 +11,7 @@ TEMPLATE_URL = "https://github.com/dlstadther/.github/blob/main/.github/PULL_REQ
 EXAMPLE_TITLE = "feat(auth): add login flow"
 
 ALLOWED_TYPES = ("feat", "fix", "docs", "chore", "refactor", "test", "ci", "build", "perf", "style", "revert")
-REQUIRED_SECTIONS = ("Why", "What changed", "Testing", "Risk")
+REQUIRED_SECTIONS = ("Why", "What changed", "Review focus", "Testing", "Risk")
 
 TITLE_PATTERN = re.compile(rf"(?:{'|'.join(ALLOWED_TYPES)})(?:\([a-z0-9][a-z0-9._/-]*\))?!?: \S.*")
 
