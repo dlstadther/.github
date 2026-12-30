@@ -11,7 +11,15 @@ TEMPLATE_URL = "https://github.com/dlstadther/.github/blob/main/.github/PULL_REQ
 EXAMPLE_TITLE = "feat(auth): add login flow"
 
 ALLOWED_TYPES = ("feat", "fix", "docs", "chore", "refactor", "test", "ci", "build", "perf", "style", "revert")
-REQUIRED_SECTIONS = ("Why", "What changed", "Review focus", "Testing", "Risk")
+# The accepted headings of each section, the current one first. The old headings stay valid because open pull requests
+# and some repositories still use them.
+REQUIRED_SECTIONS = (
+    ("Motivation", "Why"),
+    ("Risk and Mitigation", "Risk"),
+    ("What changed",),
+    ("Testing",),
+    ("Review focus",),
+)
 
 TITLE_PATTERN = re.compile(rf"(?:{'|'.join(ALLOWED_TYPES)})(?:\([a-z0-9][a-z0-9._/-]*\))?!?: \S.*")
 
@@ -70,15 +78,18 @@ def find_problems(*, title: str, body: str) -> list[str]:
             f"Types: {', '.join(ALLOWED_TYPES)}."
         )
     sections = get_section_texts(body)
-    for name in REQUIRED_SECTIONS:
-        if name not in sections:
+    for accepted_names in REQUIRED_SECTIONS:
+        present_names = [name for name in accepted_names if name in sections]
+        if not present_names:
             problems.append(
-                f"The PR description has no `## {name}` section. Add that exact heading with text below it. "
+                f"The PR description has no `## {accepted_names[0]}` section. "
+                f"Add that exact heading with text below it. "
                 f"Template: {TEMPLATE_URL}"
             )
-        elif not sections[name]:
+        elif not any(sections[name] for name in present_names):
             problems.append(
-                f"The `## {name}` section is empty. Write text below the heading. HTML comments do not count. "
+                f"The `## {present_names[0]}` section is empty. "
+                f"Write text below the heading. HTML comments do not count. "
                 f"Template: {TEMPLATE_URL}"
             )
     return problems
