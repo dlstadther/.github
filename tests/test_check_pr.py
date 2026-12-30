@@ -10,21 +10,28 @@ sys.path.insert(0, str(SCRIPT_PATH.parent))
 
 from check_pr import EXAMPLE_TITLE, TEMPLATE_URL, find_problems, is_valid_title  # noqa: E402
 
-VALID_BODY = """## Why
+RISK_TEXT = """### Author risk: Low
+A revert restores the old behavior."""
+RISK_SECTION = f"## Risk and Mitigation\n{RISK_TEXT}"
+HIDDEN_RISK = "## Risk and Mitigation\nNone"
+
+VALID_BODY = f"""## Motivation
 Users need it.
+
+## Risk and Mitigation
+{RISK_TEXT}
 
 ## What changed
 Added a check.
 
-## Review focus
-The title pattern.
-
 ## Testing
 Ran the unit tests.
 
-## Risk
-None
+## Review focus
+The title pattern.
 """
+
+RENAMED_SECTIONS = (("Motivation", "Why", "Users need it."), ("Risk and Mitigation", "Risk", RISK_TEXT))
 
 
 def find_body_problems(body: str) -> list[str]:
@@ -82,26 +89,70 @@ class BodyTest(unittest.TestCase):
         for problem in problems:
             self.assertIn("section is empty", problem)
 
+    def test_old_headings_are_accepted(self):
+        body = VALID_BODY
+        for new_name, old_name, _ in RENAMED_SECTIONS:
+            body = body.replace(f"## {new_name}\n", f"## {old_name}\n")
+        self.assertEqual(find_body_problems(body), [])
+
+    def test_mix_of_old_and_new_headings_is_accepted(self):
+        for new_name, old_name, _ in RENAMED_SECTIONS:
+            with self.subTest(old_name=old_name):
+                body = VALID_BODY.replace(f"## {new_name}\n", f"## {old_name}\n")
+                self.assertEqual(find_body_problems(body), [])
+
+    def test_empty_heading_next_to_a_filled_accepted_heading_is_allowed(self):
+        for new_name, old_name, _ in RENAMED_SECTIONS:
+            for empty_name in (new_name, old_name):
+                with self.subTest(empty_name=empty_name):
+                    body = VALID_BODY
+                    if empty_name == new_name:
+                        body = body.replace(f"## {new_name}\n", f"## {old_name}\n")
+                    self.assertEqual(find_body_problems(f"{body}\n## {empty_name}\n"), [])
+
+    def test_missing_renamed_section_is_reported_once_with_the_new_heading(self):
+        for new_name, _, text in RENAMED_SECTIONS:
+            with self.subTest(new_name=new_name):
+                problems = find_body_problems(VALID_BODY.replace(f"## {new_name}\n{text}", ""))
+                self.assertEqual(len(problems), 1)
+                self.assertIn(f"no `## {new_name}` section", problems[0])
+
+    def test_empty_renamed_section_is_reported_once_with_the_heading_that_exists(self):
+        for new_name, old_name, text in RENAMED_SECTIONS:
+            for name in (new_name, old_name):
+                with self.subTest(name=name):
+                    problems = find_body_problems(VALID_BODY.replace(f"## {new_name}\n{text}", f"## {name}"))
+                    self.assertEqual(len(problems), 1)
+                    self.assertIn(f"`## {name}` section is empty", problems[0])
+
+    def test_empty_old_and_new_headings_are_reported_once_with_the_new_heading(self):
+        for new_name, old_name, text in RENAMED_SECTIONS:
+            with self.subTest(new_name=new_name):
+                body = VALID_BODY.replace(f"## {new_name}\n{text}", f"## {old_name}\n\n## {new_name}")
+                problems = find_body_problems(body)
+                self.assertEqual(len(problems), 1)
+                self.assertIn(f"`## {new_name}` section is empty", problems[0])
+
     def test_multiline_comment_is_not_section_text(self):
-        body = VALID_BODY.replace("None", "<!-- first line\nsecond line -->")
-        self.assertIn("`## Risk` section is empty", find_body_problems(body)[0])
+        body = VALID_BODY.replace(RISK_TEXT, "<!-- first line\nsecond line -->")
+        self.assertIn("`## Risk and Mitigation` section is empty", find_body_problems(body)[0])
 
     def test_text_next_to_a_comment_is_section_text(self):
-        self.assertEqual(find_body_problems(VALID_BODY.replace("None", "<!-- hint -->\nNone")), [])
+        self.assertEqual(find_body_problems(VALID_BODY.replace(RISK_TEXT, f"<!-- hint -->\n{RISK_TEXT}")), [])
 
     def test_heading_in_a_comment_is_not_a_section(self):
-        body = VALID_BODY.replace("## Risk\nNone", "<!--\n## Risk\nNone\n-->")
-        self.assertIn("no `## Risk` section", find_body_problems(body)[0])
+        body = VALID_BODY.replace(RISK_SECTION, f"<!--\n{HIDDEN_RISK}\n-->")
+        self.assertIn("no `## Risk and Mitigation` section", find_body_problems(body)[0])
 
     def test_heading_in_fenced_code_is_not_a_section(self):
         for fence in ("```", "~~~", "````"):
             with self.subTest(fence=fence):
-                body = VALID_BODY.replace("## Risk\nNone", f"{fence}md\n## Risk\nNone\n{fence}")
-                self.assertIn("no `## Risk` section", find_body_problems(body)[0])
+                body = VALID_BODY.replace(RISK_SECTION, f"{fence}md\n{HIDDEN_RISK}\n{fence}")
+                self.assertIn("no `## Risk and Mitigation` section", find_body_problems(body)[0])
 
     def test_shorter_fence_does_not_close_a_longer_fence(self):
-        body = VALID_BODY.replace("## Risk\nNone", "````\n```\n## Risk\nNone\n```\n````")
-        self.assertIn("no `## Risk` section", find_body_problems(body)[0])
+        body = VALID_BODY.replace(RISK_SECTION, f"````\n```\n{HIDDEN_RISK}\n```\n````")
+        self.assertIn("no `## Risk and Mitigation` section", find_body_problems(body)[0])
 
     def test_fenced_code_is_section_text(self):
         body = VALID_BODY.replace("Ran the unit tests.", "```sh\n## a shell comment\nmake test\n```")
