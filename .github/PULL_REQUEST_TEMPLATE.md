@@ -1,16 +1,30 @@
-<!-- Keep each section brief: a few sentences or bullets. Do not lose the meaning or the intent. -->
-
-## Why
-<!-- Problem or goal. Link the issue. -->
-
-## What changed
-<!-- Main changes, not a file list. -->
-
-## Review focus
-<!-- Decisions made without asking, uncertain parts, and where to look first. "None" is valid. -->
-
-## Testing
-<!-- Commands run and results. If none, say why. -->
+<!-- A reviewer must understand the change, its proof, and its risk from this description alone. -->
 
 ## Risk
-<!-- What can break, and how to roll back. "None" is valid. -->
+<!--
+Copy these lines out of the comment and fill them in. Write "n/a" if a line does not apply.
+
+**Author risk:** None | Low | Medium | High. The fact that sets it.
+**If wrong:** What breaks, who is affected, and how we notice.
+**Rollback:** Exact action, and what it does not undo.
+**Merge order:** Only if one exists.
+
+Use the highest level that matches. The size of the diff does not set the level.
+None: only documentation or tests change, and no deployed artifact changes.
+Low: no behavior change, or a small local one that a revert fully restores.
+Medium: all other changes, or you are not sure between Low and Medium.
+High: a change to access, secrets, data, contracts, deploy order, or infrastructure. Also a wide reach, or a revert
+that does not fully restore.
+-->
+
+## Why
+<!-- Problem or goal, and the issue link. About two sentences. -->
+
+## What changed
+<!-- Behavior before and after. No file list. -->
+
+## Testing
+<!-- Each check and its result. Then "Not tested:" with the gaps, or "None". -->
+
+## Review focus
+<!-- Files and lines to read, each with the question to answer. Include decisions made without asking. Or "None". -->
